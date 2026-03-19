@@ -1,90 +1,55 @@
-# Movie Recommendation System
+# Movie Recommendation System (Content-based)
 
-This project is a movie recommendation system built with Streamlit and powered by a machine learning model. It recommends movies based on a selected title using cosine similarity and displays movie posters fetched from the TMDB API.
->YouTube tutorial [HERE](https://youtu.be/i-B_I2DGIAI)
+This repository contains a content-based movie recommendation experiment built from TMDB movie metadata and MovieLens ratings. The project computes text embeddings for movies, builds a FAISS index for fast similarity search, and evaluates recommendation quality using MovieLens ratings.
 
->Dataset is [HERE](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)
+Files of interest
 
->Some files are not available on GitHub due to the large file size. you can get it [HERE](https://huggingface.co/sujoy0011/Movie-Recommendation-System/tree/main)
+- `content_based (1).ipynb` — Jupyter notebook that contains data cleaning, generation of `metdata` (movie metadata text), embedding computation (sentence-transformers), FAISS index creation, and an evaluation pipeline (user train/test split, rating-weighted user embeddings, Precision/Recall/HitRate/NDCG evaluation).
+- `faiss_recommendations.pkl` — Pickle file produced by the notebook (expected keys: `df_full`, `df3`, `similarity_scores`, `similarity_indices`). The notebook also contains code to build and save this file.
+- `app.py` — Simple CLI utility to load `faiss_recommendations.pkl`, rebuild a FAISS index from `df3` embeddings, and query for similar movies by TMDB id or MovieLens id.
 
-## Table of Contents
+Prerequisites
 
-- [Overview](#overview)
-- [Theory of Recommendation Systems](#theory-of-recommendation-systems)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Dataset](#dataset)
-- [Model](#model)
-- [Results](#results)
-- [Contributing](#contributing)
-- [License](#license)
+- Python 3.8+ recommended
+- On Windows, install packages with PowerShell. Example:
 
-## Overview
+```powershell
+python -m pip install -r requirements.txt
+```
 
-The movie recommendation system helps users discover movies similar to their favorites. By selecting a movie from the list, users receive a list of top 10 recommended movies along with their posters. This project leverages machine learning techniques to analyze the features of movies and find similarities between them. It uses the TMDB API to fetch and display movie posters, enhancing the user experience by providing visual context for the recommendations. The system is built with Streamlit, providing an interactive and user-friendly interface for users to explore movie recommendations easily.
+Notes on `faiss` on Windows
 
-## Theory of Recommendation Systems
+- The notebook uses `faiss` for nearest-neighbor search. The `requirements.txt` lists `faiss-cpu`. Installing FAISS on Windows may require prebuilt wheels for your Python version; if `pip install faiss-cpu` fails, consult FAISS docs or install via conda if that is available.
 
-### What is a Recommendation System?
+Quick start (CLI)
 
-A recommendation system is a subclass of information filtering systems that seek to predict the rating or preference a user would give to an item. They are widely used in various applications like movie recommendations, product recommendations, and content recommendations.
+1. Ensure `faiss_recommendations.pkl` is present in the project root (produced by the notebook). The `app.py` will load this file and rebuild the FAISS index from `df3`.
 
-### Types of Recommendation Systems
+2. Example usage (PowerShell):
 
-1. **Content-Based Filtering**: This method recommends items similar to those a user liked in the past. It relies on the attributes of the items and a profile of the user's preferences.
+```powershell
+# install dependencies
+python -m pip install -r requirements.txt
 
-2. **Collaborative Filtering**: This method recommends items based on the preferences of similar users. It doesn't require the attributes of the items and instead focuses on user-item interactions.
+# show help
+python app.py --help
 
-3. **Hybrid Methods**: These methods combine content-based and collaborative filtering to provide more accurate recommendations.
-   
-    ![The-recommendation-system-types](https://github.com/user-attachments/assets/b08f4f84-9210-4dfb-9734-860b353a3da7)
+# query top 10 neighbors for a TMDB id (replace 299534 with a TMDB id present in df3)
+python app.py --movie-id 299534 --topk 10
 
-### Cosine Similarity
+# query by MovieLens id (if df3 contains movielens mapping)
+python app.py --movielens-id 122 --topk 10
+```
 
-In this project, we use cosine similarity to measure the similarity between movie titles. Cosine similarity is a metric used to measure how similar two vectors are. It is calculated as the cosine of the angle between two vectors projected in a multi-dimensional space. For movie recommendation, the vectors represent movie features, and the similarity score indicates how alike two movies are.
+What the CLI does
 
-## Installation
+- Loads `faiss_recommendations.pkl` and reads `df3` (expected to contain columns `id`, `title`, `embedding`, and optionally `movielensId`).
+- Rebuilds a FAISS `IndexFlatIP` index from normalized embeddings and executes similarity queries.
+- Prints top-K similar movies (TMDB id and title) to stdout.
 
-1. Clone the repository:
-    ```bash
-    git clone https://github.com/your-username/movie-recommendation-system.git
-    cd movie-recommendation-system
-    ```
+If you want a web interface (Streamlit / Flask), I can add a small app next — tell me which you prefer.
 
-2. Install the required packages:
-    ```bash
-    pip install -r requirements.txt
-    ```
+Acknowledgements
 
-## Usage
-
-1. Run the Streamlit app:
-    ```bash
-    streamlit run app.py
-    ```
-
-2. Open your web browser and go to `http://localhost:8501`.
-
-3. Select a movie from the dropdown list and click "Recommend" to get the top 10 recommended movies along with their posters.
-
-## Dataset
-
-The dataset used for this project contains information about movies, including their titles and IDs. It is processed and stored in `movie_data.pkl`. The dataset is used to calculate the cosine similarity between movies.
-
-## Model
-
-The model for recommending movies is based on cosine similarity. Cosine similarity is used to measure the similarity between movie titles. The model computes the similarity scores and suggests the top 10 similar movies based on the selected movie title.
-
-## Results
-
-The system provides the top 10 recommended movies for any selected movie title. It also fetches and displays the posters of these recommended movies using the TMDB API.
-
-![Screenshot 2024-07-12 103743](https://github.com/user-attachments/assets/fbc357a1-a6e6-472a-892b-95fe96767743)
-
-## Contributing
-
-Contributions are welcome! Please open an issue or submit a pull request for any improvements or bug fixes.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+- Embeddings generated using `sentence-transformers` (the notebook used `all-MiniLM-L6-v2`).
+- Evaluation uses MovieLens ratings (files are under `movieslens/` in the repo).
