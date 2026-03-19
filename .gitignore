@@ -1,0 +1,14 @@
+# Large local datasets and generated artifacts
+TMDB_all_movies.csv
+movieslens/
+faiss_recommendations.pkl
+user_ratings.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Notebook checkpoints
+.ipynb_checkpoints/
